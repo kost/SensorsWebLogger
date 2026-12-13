@@ -1,109 +1,75 @@
 package org.kost.android.sensorsweblogger;
 
-import android.app.AlarmManager;
-import android.app.PendingIntent;
 import android.content.Context;
-import android.content.Intent;
-import android.content.SharedPreferences;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
 import android.widget.TextView;
 
+import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkManager;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
+/** Detects the supported environment sensors and schedules the periodic logging work. */
 public class HandleSensors {
-    Sensor sensorSingle = null;
-    List<Class<?>> sensorClasses = new ArrayList<Class<?>>();
+    public static final String WORK_NAME = "sensor_logging";
 
-    public HandleSensors (Context context, TextView txtView) {
-        SensorManager sensorManager = null;
+    /** Environment sensors the app logs. */
+    public static final int[] SENSOR_TYPES = {
+            Sensor.TYPE_LIGHT,
+            Sensor.TYPE_AMBIENT_TEMPERATURE,
+            Sensor.TYPE_PRESSURE,
+            Sensor.TYPE_RELATIVE_HUMIDITY,
+    };
 
+    private static final String[] SENSOR_LABELS = {
+            "light", "ambient temperature", "pressure", "relative humidity",
+    };
+
+    private final List<Sensor> available = new ArrayList<>();
+
+    public HandleSensors(Context context, TextView txtView) {
         if (txtView != null) txtView.append("Detecting Sensors\n");
 
-        sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
+        SensorManager sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
+        if (sensorManager == null) {
+            if (txtView != null) txtView.append("No sensor service!\n");
+            return;
+        }
 
-        List<Sensor> sensors = sensorManager.getSensorList(Sensor.TYPE_ALL);
-        for (Sensor sensor : sensors) {
+        for (Sensor sensor : sensorManager.getSensorList(Sensor.TYPE_ALL)) {
             if (txtView != null) txtView.append("Sensor: " + sensor.getName() + "\n");
         }
 
-        sensorSingle = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
-        if (sensorSingle != null) {
-            sensorClasses.add(SensorLight.class);
-        } else {
-            if (txtView != null) txtView.append("No light sensor!\n");
-        }
-
-        sensorSingle = sensorManager.getDefaultSensor(Sensor.TYPE_AMBIENT_TEMPERATURE);
-        if (sensorSingle != null) {
-            sensorClasses.add(SensorAmbientTemperature.class);
-        } else {
-            if (txtView != null) txtView.append("No ambient temperature sensor!\n");
-        }
-
-        sensorSingle = sensorManager.getDefaultSensor(Sensor.TYPE_PRESSURE);
-        if (sensorSingle != null) {
-            sensorClasses.add(SensorPressure.class);
-        } else {
-            if (txtView != null) txtView.append("No pressure sensor!\n");
-        }
-
-        sensorSingle = sensorManager.getDefaultSensor(Sensor.TYPE_RELATIVE_HUMIDITY);
-        if (sensorSingle != null) {
-            sensorClasses.add(SensorRelativeHumidity.class);
-        } else {
-            if (txtView != null) txtView.append("No relative humidity sensor!\n");
-        }
-
-    }
-
-    public long getInterval (Context context) {
-        // getDefaultSharedPreferences(this); cannot be used since it is private
-        // SharedPreferences sharedPrefs = PreferenceManager.getDefaultSharedPreferences(this);
-        SharedPreferences sharedPrefs = context.getSharedPreferences(context.getPackageName() + "_preferences",Context.MODE_PRIVATE);
-
-        Integer freqint = Integer.getInteger(sharedPrefs.getString("sync_frequency","15"),15);
-        long interval;
-
-        switch(freqint) {
-            case 15:
-                interval= AlarmManager.INTERVAL_FIFTEEN_MINUTES;
-                break;
-            case 30:
-                interval=AlarmManager.INTERVAL_HALF_HOUR;
-                break;
-            case 60:
-                interval=AlarmManager.INTERVAL_HOUR;
-                break;
-            case 1440:
-                interval=AlarmManager.INTERVAL_DAY;
-                break;
-            default:
-                interval=AlarmManager.INTERVAL_FIFTEEN_MINUTES;
-        }
-        return(interval);
-
-    }
-
-    public void StartServiceHandlers (Context context) {
-        for (Class<?> sensorSingle : sensorClasses) {
-            AlarmManager scheduler = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-            Intent intent = new Intent(context.getApplicationContext(), sensorSingle);
-            PendingIntent scheduledIntent = PendingIntent.getService(context.getApplicationContext(), 0, intent, PendingIntent.FLAG_UPDATE_CURRENT);
-
-            scheduler.setInexactRepeating(AlarmManager.RTC_WAKEUP, System.currentTimeMillis(), getInterval(context), scheduledIntent);
+        for (int i = 0; i < SENSOR_TYPES.length; i++) {
+            Sensor sensor = sensorManager.getDefaultSensor(SENSOR_TYPES[i]);
+            if (sensor != null) {
+                available.add(sensor);
+            } else if (txtView != null) {
+                txtView.append("No " + SENSOR_LABELS[i] + " sensor!\n");
+            }
         }
     }
 
-    public void StopServiceHandlers (Context context) {
-        for( Class<?> sensorSingle: sensorClasses ) {
-            AlarmManager scheduler = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-            Intent intent = new Intent(context.getApplicationContext(), sensorSingle);
-            PendingIntent scheduledIntent = PendingIntent.getService(context.getApplicationContext(), 0, intent, PendingIntent.FLAG_UPDATE_CURRENT);
+    public List<Sensor> getAvailable() {
+        return available;
+    }
 
-            scheduler.cancel(scheduledIntent);
-            context.stopService(intent);
-        }
+    /** Schedules (or reschedules with the current interval) the periodic logging work. Survives reboots. */
+    public static void start(Context context) {
+        long minutes = Prefs.intervalMinutes(context);
+        PeriodicWorkRequest request =
+                new PeriodicWorkRequest.Builder(SensorWorker.class, minutes, TimeUnit.MINUTES).build();
+        WorkManager.getInstance(context.getApplicationContext())
+                .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request);
+        Prefs.get(context).edit().putBoolean(Prefs.KEY_RUNNING, true).apply();
+    }
+
+    public static void stop(Context context) {
+        WorkManager.getInstance(context.getApplicationContext()).cancelUniqueWork(WORK_NAME);
+        Prefs.get(context).edit().putBoolean(Prefs.KEY_RUNNING, false).apply();
     }
 }

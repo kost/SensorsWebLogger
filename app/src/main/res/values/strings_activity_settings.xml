@@ -1,13 +1,7 @@
 <resources>
     <string name="title_activity_settings">Settings</string>
 
-    <!-- Strings related to Settings -->
-
-    <!-- Example General settings -->
     <string name="pref_header_general">General</string>
-
-    <string name="pref_title_on_boot">Start on boot</string>
-    <string name="pref_description_on_boot">Start service on boot</string>
 
     <string name="pref_title_device_name">Device name</string>
     <string name="pref_default_device_name">MyDevice</string>
@@ -15,7 +9,9 @@
     <string name="pref_title_url">URL</string>
     <string name="pref_default_url">http://127.0.0.1/script.cgi</string>
 
-    <!-- Example settings for Data & Sync -->
+    <string name="pref_title_location">Include location</string>
+    <string name="pref_description_location">Attach the last known location (lat/lon) to every reading</string>
+
     <string name="pref_header_data_sync">Data &amp; sync</string>
 
     <string name="pref_title_sync_frequency">Sync frequency</string>
@@ -31,4 +27,7 @@
         <item>60</item>
         <item>1440</item>
     </string-array>
+
+    <string name="pref_header_about">About</string>
+    <string name="pref_title_privacy">Privacy policy</string>
 </resources>

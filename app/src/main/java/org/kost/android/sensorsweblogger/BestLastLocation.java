@@ -1,27 +1,45 @@
 package org.kost.android.sensorsweblogger;
 
+import android.Manifest;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationManager;
+
+import androidx.core.content.ContextCompat;
 
 public class BestLastLocation {
     private static final int TWO_MINUTES = 1000 * 60 * 2;
 
-    /* Return best known location */
-    public Location getBestLocation (Context mycontext) {
-        // Acquire a reference to the system Location Manager
-        LocationManager locationManager = (LocationManager) mycontext.getSystemService(Context.LOCATION_SERVICE);
+    public static boolean hasPermission(Context context) {
+        return ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED
+                || ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+    }
 
-        String NetProvider = LocationManager.NETWORK_PROVIDER;
-        String GPSProvider = LocationManager.GPS_PROVIDER;
+    /** Return best known location, or null if none is known or permission is missing. */
+    public Location getBestLocation(Context context) {
+        if (!hasPermission(context)) return null;
 
-        Location NetLocation = locationManager.getLastKnownLocation(NetProvider);
-        Location GPSLocation = locationManager.getLastKnownLocation(GPSProvider);
+        LocationManager locationManager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
+        if (locationManager == null) return null;
 
-        if (isBetterLocation(NetLocation,GPSLocation)) {
-            return NetLocation;
+        Location netLocation = lastKnown(locationManager, LocationManager.NETWORK_PROVIDER);
+        Location gpsLocation = lastKnown(locationManager, LocationManager.GPS_PROVIDER);
+
+        if (isBetterLocation(netLocation, gpsLocation)) {
+            return netLocation;
         }
-        return GPSLocation;
+        return gpsLocation;
+    }
+
+    private static Location lastKnown(LocationManager locationManager, String provider) {
+        try {
+            return locationManager.getLastKnownLocation(provider);
+        } catch (SecurityException | IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** Determines whether one Location reading is better than the current Location fix
@@ -29,6 +47,9 @@ public class BestLastLocation {
      * @param currentBestLocation  The current Location fix, to which you want to compare the new one
      */
     protected boolean isBetterLocation(Location location, Location currentBestLocation) {
+        if (location == null) {
+            return false;
+        }
         if (currentBestLocation == null) {
             // A new location is always better than no location
             return true;

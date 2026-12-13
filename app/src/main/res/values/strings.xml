@@ -8,4 +8,15 @@
     <string name="action_stopservice">Stop Service</string>
     <string name="action_dispsensors">Display Sensors</string>
 
+    <!-- Must point at a publicly reachable page; the same URL goes into Play Console. -->
+    <string name="privacy_policy_url" translatable="false">https://github.com/kost/SensorsWebLogger/blob/master/PRIVACY.md</string>
+
+    <string name="location_disclosure_title">Location data</string>
+    <string name="location_disclosure_text">Sensors Web Logger collects your device location (latitude and longitude) to attach it to every sensor reading, even when the app is closed or not in use.\n\nThe location is sent only to the URL you configured in Settings, at the sync frequency you chose. It is not sent to the developer or to any third party.\n\nYou can turn this off at any time in Settings.</string>
+    <string name="location_disclosure_accept">Allow</string>
+    <string name="location_disclosure_decline">No thanks</string>
+    <string name="location_background_title">Allow location all the time</string>
+    <string name="location_background_text">Readings are taken in the background, so the location must be available when the app is closed. On the next screen choose \"Allow all the time\".</string>
+    <string name="location_background_go">Continue</string>
+    <string name="location_denied">Location permission not granted, readings will be sent without location.</string>
 </resources>

@@ -1,52 +1,49 @@
 package org.kost.android.sensorsweblogger;
 
-import org.apache.http.NameValuePair;
-import org.apache.http.client.utils.URLEncodedUtils;
-import org.apache.http.message.BasicNameValuePair;
+import android.net.Uri;
+import android.util.Log;
 
+import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
 import java.net.URL;
-import java.net.URLConnection;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.LinkedList;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 public class SendSensorData {
-    protected String addSensorDataToUrl(String url, HashMap parms) {
-        if(!url.endsWith("?"))
-            url += "?";
+    private static final String TAG = "SendSensorData";
+    private static final int TIMEOUT_MS = 15000;
 
-        List<NameValuePair> params = new LinkedList<NameValuePair>();
-
-        Set set = parms.entrySet();
-        Iterator i = set.iterator();
-
-        while(i.hasNext()) {
-            Map.Entry me = (Map.Entry)i.next();
-            params.add(new BasicNameValuePair(String.valueOf(me.getKey()),String.valueOf(me.getValue())));
+    protected String addSensorDataToUrl(String url, Map<String, String> params) {
+        Uri.Builder builder = Uri.parse(url).buildUpon();
+        for (Map.Entry<String, String> entry : params.entrySet()) {
+            builder.appendQueryParameter(entry.getKey(), entry.getValue());
         }
-
-        String paramString = URLEncodedUtils.format(params, "utf-8");
-
-        url += paramString;
-        return url;
+        return builder.build().toString();
     }
 
-    public String SendData (String baseurl, HashMap parms) {
-        String result = null;
-        String logUrl = addSensorDataToUrl(baseurl, parms);
+    /** Sends the readings as GET query parameters. Returns true on a 2xx response. */
+    public boolean sendData(String baseUrl, Map<String, String> params) {
+        String logUrl = addSensorDataToUrl(baseUrl, params);
+        HttpURLConnection connection = null;
         try {
-            URL url = new URL(logUrl);
-            URLConnection urlConnection = url.openConnection();
-            InputStream in = urlConnection.getInputStream();
+            connection = (HttpURLConnection) new URL(logUrl).openConnection();
+            connection.setConnectTimeout(TIMEOUT_MS);
+            connection.setReadTimeout(TIMEOUT_MS);
+            int code = connection.getResponseCode();
+            try (InputStream in = code < 400 ? connection.getInputStream() : connection.getErrorStream()) {
+                if (in != null) {
+                    byte[] buffer = new byte[1024];
+                    while (in.read(buffer) != -1) {
+                        // drain so the connection can be reused
+                    }
+                }
+            }
+            return code >= 200 && code < 300;
+        } catch (IOException | ClassCastException | IllegalArgumentException e) {
+            Log.w(TAG, "Sending to " + baseUrl + " failed: " + e);
+            return false;
+        } finally {
+            if (connection != null) connection.disconnect();
         }
-        catch(Exception ex) {
-            return ("HTTP NO WORK: "+logUrl);
-        }
-        return null;
     }
 }
-
