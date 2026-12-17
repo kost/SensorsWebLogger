@@ -2,6 +2,14 @@ plugins {
     id 'com.android.application'
 }
 
+// Release signing comes from ~/.gradle/gradle.properties (never committed):
+//   SWL_STORE_FILE, SWL_STORE_PASSWORD, SWL_KEY_ALIAS, SWL_KEY_PASSWORD
+// KEY_PASSWORD falls back to STORE_PASSWORD when not set.
+def signingProp = { String name ->
+    findProperty("SWL_" + name) 
+}
+def hasSigning = signingProp("STORE_FILE") && signingProp("STORE_PASSWORD")
+
 android {
     namespace 'org.kost.android.sensorsweblogger'
     compileSdk 36
@@ -14,8 +22,22 @@ android {
         versionName "1.4"
     }
 
+    signingConfigs {
+        release {
+            if (hasSigning) {
+                storeFile file(signingProp("STORE_FILE"))
+                storePassword signingProp("STORE_PASSWORD")
+                keyAlias signingProp("KEY_ALIAS") ?: "kost_android"
+                keyPassword signingProp("KEY_PASSWORD") ?: signingProp("STORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

@@ -24,3 +24,11 @@ proguard/
 
 # Log Files
 *.log
+
+# Release signing secrets
+keystore.properties
+*.keystore
+*.jks
+
+# Store assets
+*.mp4
