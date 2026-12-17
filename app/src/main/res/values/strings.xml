@@ -11,12 +11,12 @@
     <!-- Must point at a publicly reachable page; the same URL goes into Play Console. -->
     <string name="privacy_policy_url" translatable="false">https://github.com/kost/SensorsWebLogger/blob/master/PRIVACY.md</string>
 
-    <string name="location_disclosure_title">Location data</string>
-    <string name="location_disclosure_text">Sensors Web Logger collects your device location (latitude and longitude) to attach it to every sensor reading, even when the app is closed or not in use.\n\nThe location is sent only to the URL you configured in Settings, at the sync frequency you chose. It is not sent to the developer or to any third party.\n\nYou can turn this off at any time in Settings.</string>
+    <string name="location_disclosure_title">Use of location data</string>
+    <string name="location_disclosure_text">Sensors Web Logger collects location data to tag every sensor reading with your device\'s latitude and longitude, even when the app is closed or not in use.\n\nHow your location data is used:\n• It is added to each light, temperature, pressure and humidity reading, so you can see where each reading was taken.\n• It is sent only to the web server URL you set in Settings, at the sync frequency you choose.\n• It is not used for advertising or analytics, is not sent to the developer and is not shared with anyone else.\n\nYou can stop the collection of location data at any time by turning off \"Include location\" in Settings.</string>
     <string name="location_disclosure_accept">Allow</string>
     <string name="location_disclosure_decline">No thanks</string>
     <string name="location_background_title">Allow location all the time</string>
-    <string name="location_background_text">Readings are taken in the background, so the location must be available when the app is closed. On the next screen choose \"Allow all the time\".</string>
+    <string name="location_background_text">Sensor readings are taken in the background, every 15 minutes or more, also when the app is closed. To tag those readings with your location, Sensors Web Logger needs location access all the time. Your location is used only for this and is sent only to your own server URL.\n\nOn the next screen choose \"Allow all the time\".</string>
     <string name="location_background_go">Continue</string>
     <string name="location_denied">Location permission not granted, readings will be sent without location.</string>
 </resources>
